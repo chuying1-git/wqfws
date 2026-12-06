@@ -152,7 +152,7 @@
   .station.locked { cursor: not-allowed; opacity: 0.42; }
   .station.done { border-color: rgba(109,255,158,0.42); background: rgba(109,255,158,0.05); }
   .station.done::after {
-    content: "✓";
+    content: "";
     position: absolute; top: 10px; right: 12px;
     color: var(--g); font-size: 14px;
     text-shadow: 0 0 10px var(--g);
@@ -392,7 +392,7 @@
     cursor: default;
   }
   .hs.hit::after {
-    content: "✓";
+    content: "";
     position: absolute; top: 3px; right: 6px;
     color: var(--g); font-size: 13px;
     text-shadow: 0 0 8px var(--g);
@@ -1019,7 +1019,7 @@
   .cline.mark { background: rgba(255,123,123,0.14); }
   .cline.mark .ct { color: var(--g-bright); }
   .cline.mark .ln { color: var(--red); }
-  .cline.mark .ln::after { content: " ⚑"; }
+  .cline.mark .ln::after { content: ""; }
   .cline.fixed { background: rgba(109,255,158,0.1); }
   .cline.fixed .ct { color: var(--g-bright); }
   .cline .why {
@@ -1188,7 +1188,7 @@
   .pcard .pe { font-size: 9.5px; letter-spacing: 0.12em; color: rgba(109,255,158,0.35); }
   .pcard.sel { border-color: var(--g); background: rgba(109,255,158,0.14); box-shadow: 0 0 20px rgba(109,255,158,0.25); }
   .pcard.paired { border-color: rgba(109,255,158,0.55); background: rgba(109,255,158,0.09); opacity: 0.75; cursor: default; }
-  .pcard.paired::after { content: " ✓"; color: var(--g); }
+  .pcard.paired::after { content: ""; color: var(--g); }
   .pcard.used { visibility: hidden; }
   .pairs.wrong { animation: slotShake 0.42s ease; }
 
@@ -1231,6 +1231,532 @@
     .screen, .sweep, .topline .status i, .boot-cursor { animation: none; }
     .stage.on, .stage-card, .pcard, .mz, .otile, .oslot { animation: none; }
   }
+
+/* ============================================================
+   高级感重做层 · 大厂排版规律 + 终端配色
+   ------------------------------------------------------------
+   排版尺度（参考 Stripe / Linear / Vercel 的克制做法）：
+     · 容器宽度：1120px，内容占比约 78% 视口（1280 屏）
+     · 字号阶梯：11 / 12 / 13 / 15 / 20 / 28 / 40（ratio ≈ 1.25）
+     · 行高：正文 1.7，标题 1.15
+     · 间距：4px 基准，区块间距 40–56px
+     · 留白：左右 padding 用 clamp(20px, 4vw, 48px)
+   ============================================================ */
+
+:root {
+  /* 主色：荧光绿 → 磷光绿（降饱和） */
+  --g: #7dd3a0;
+  --g-bright: #d3ecdc;
+  --g-dim: rgba(125, 211, 160, 0.62);
+  --g-faint: rgba(125, 211, 160, 0.14);
+  --bg: #0a0e0c;
+  --bg-elev: #101613;
+  --bg-card: #0d1210;
+  --amber: #d9b370;
+  --red: #d97a7a;
+  --cyan: #7fb8cc;
+
+  /* 排版尺度 */
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-base: 13px;
+  --fs-md: 15px;
+  --fs-lg: 20px;
+  --fs-xl: 28px;
+  --fs-2xl: 40px;
+
+  /* 间距尺度（4px 基准） */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 40px;
+  --sp-8: 56px;
+
+  /* 圆角：大厂现在是 6–10px，不再用 16px 大圆角 */
+  --r-sm: 4px;
+  --r-md: 6px;
+  --r-lg: 10px;
+}
+
+/* ---------- 1) 拆固定高度盒子 ---------- */
+html {
+  height: auto;
+  min-height: 100%;
+  overflow-y: scroll;
+}
+body {
+  height: auto;
+  min-height: 100dvh;
+  display: block;
+  padding: 0;
+  overflow: visible;
+  background: var(--bg);
+  background-image: radial-gradient(820px 460px at 50% -10%, rgba(125, 211, 160, 0.04), transparent 68%);
+  background-attachment: fixed;
+}
+
+.screen {
+  width: 100%;
+  max-width: 1120px;
+  height: auto;
+  min-height: 100dvh;
+  margin: 0 auto;
+  border-radius: 0;
+  border-left: none;
+  border-right: none;
+  background: var(--bg);
+  box-shadow: none;
+  display: block;
+  overflow: visible;
+}
+@media (min-width: 1180px) and (min-height: 700px) {
+  body { padding: 24px 20px; }
+  .screen {
+    min-height: calc(100dvh - 48px);
+    border-radius: var(--r-lg);
+    border-left: 1px solid rgba(125, 211, 160, 0.14);
+    border-right: 1px solid rgba(125, 211, 160, 0.14);
+  }
+}
+
+.content {
+  height: auto;
+  overflow: visible;
+  padding: clamp(24px, 3.4vw, 44px) clamp(20px, 4vw, 48px) clamp(32px, 4vw, 56px);
+  font-size: var(--fs-base);
+  line-height: 1.72;
+}
+
+/* ---------- 2) 顶栏：克制、贴边 ---------- */
+.topline {
+  font-size: var(--fs-xs);
+  letter-spacing: 0.14em;
+  padding-bottom: var(--sp-4);
+  border-bottom: 1px solid rgba(125, 211, 160, 0.1);
+  color: var(--g-dim);
+}
+.topline .status i {
+  box-shadow: none;
+  background: var(--g);
+  width: 5px; height: 5px;
+}
+
+/* ---------- 3) Banner：主视觉，但不过度发光 ---------- */
+.banner {
+  margin: var(--sp-6) 0 0;
+  font-size: clamp(8px, 1.1vw, 12px);
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  color: var(--g);
+  text-shadow: none;
+}
+.tagline {
+  margin: var(--sp-4) 0 var(--sp-2);
+  font-size: var(--fs-md);
+  line-height: 1.5;
+  color: var(--g-dim);
+  letter-spacing: 0.01em;
+}
+.tagline b { color: var(--g-bright); font-weight: 500; }
+.meta {
+  display: flex;
+  gap: var(--sp-2) var(--sp-5);
+  flex-wrap: wrap;
+  font-size: var(--fs-xs);
+  letter-spacing: 0.1em;
+  color: rgba(125, 211, 160, 0.4);
+  margin: var(--sp-4) 0 var(--sp-7);
+}
+
+/* ---------- 4) 卡片网格：更紧凑、更规整 ---------- */
+.stations {
+  grid-template-columns: repeat(auto-fill, minmax(216px, 1fr));
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-7);
+}
+.station {
+  padding: var(--sp-4) var(--sp-4) var(--sp-3);
+  border: 1px solid rgba(125, 211, 160, 0.12);
+  border-radius: var(--r-md);
+  background: var(--bg-card);
+  transition: border-color .16s ease, background .16s ease;
+}
+.station:hover:not(:disabled) {
+  border-color: rgba(125, 211, 160, 0.34);
+  background: var(--bg-elev);
+  transform: none;
+}
+.station.active {
+  border-color: rgba(125, 211, 160, 0.42);
+  background: rgba(125, 211, 160, 0.045);
+}
+.st-ico {
+  width: 20px; height: 20px;
+  margin-bottom: var(--sp-3);
+  color: var(--g-dim);
+}
+.st-ico svg { width: 20px; height: 20px; stroke-width: 1.4; display: block; }
+.station.active .st-ico, .station.done .st-ico { color: var(--g); }
+.station.locked .st-ico { color: rgba(125, 211, 160, 0.26); }
+.st-name {
+  font-size: var(--fs-base);
+  color: var(--g-bright);
+  letter-spacing: 0.02em;
+  margin-bottom: var(--sp-1);
+  font-weight: 400;
+}
+.st-desc {
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+  color: rgba(125, 211, 160, 0.44);
+  min-height: 2.4em;
+}
+.st-state {
+  margin-top: var(--sp-3);
+  padding-top: var(--sp-2);
+  border-top: 1px solid rgba(125, 211, 160, 0.08);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.1em;
+  color: rgba(125, 211, 160, 0.34);
+  background: none;
+  border-radius: 0;
+}
+.station.active .st-state { color: var(--g); }
+.station.done .st-state { color: rgba(125, 211, 160, 0.6); }
+
+/* ---------- 5) 区块标题 / 条目：层次靠间距，不靠装饰 ---------- */
+.sec-hd, .block-hd {
+  font-size: var(--fs-xs);
+  letter-spacing: 0.16em;
+  color: rgba(125, 211, 160, 0.42);
+  padding-bottom: var(--sp-3);
+  border-bottom: 1px solid rgba(125, 211, 160, 0.08);
+  margin-bottom: var(--sp-4);
+}
+
+/* ---------- 6) 关卡面板：去掉重阴影 ---------- */
+.stage-card, .stage, .pcard {
+  border-radius: var(--r-md);
+  box-shadow: none;
+  border-color: rgba(125, 211, 160, 0.12);
+  background: var(--bg-card);
+}
+.stage-hd {
+  background: var(--bg-elev);
+  border-bottom: 1px solid rgba(125, 211, 160, 0.1);
+  font-size: var(--fs-sm);
+  letter-spacing: 0.1em;
+  padding: var(--sp-3) var(--sp-4);
+}
+.stage-bd {
+  padding: var(--sp-5) var(--sp-5) var(--sp-5);
+  font-size: var(--fs-base);
+  line-height: 1.78;
+}
+
+/* ---------- 7) 按钮：实线，不发光 ---------- */
+button {
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  border-radius: var(--r-sm);
+  transition: border-color .15s ease, color .15s ease, background .15s ease;
+}
+.stage-x {
+  border: 1px solid rgba(125, 211, 160, 0.16);
+  background: transparent;
+  color: var(--g-dim);
+  border-radius: var(--r-sm);
+}
+.stage-x:hover { border-color: rgba(125, 211, 160, 0.4); color: var(--g-bright); }
+
+/* ---------- 8) 输入框：终端感，只留细边 ---------- */
+input[type="text"], input[type="password"], textarea {
+  font-family: var(--mono);
+  font-size: var(--fs-base);
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(125, 211, 160, 0.16);
+  border-radius: var(--r-sm);
+  color: var(--g-bright);
+  padding: 10px 12px;
+}
+input:focus, textarea:focus {
+  outline: none;
+  border-color: rgba(125, 211, 160, 0.44);
+  box-shadow: none;
+}
+input::placeholder { color: rgba(125, 211, 160, 0.26); }
+
+/* ---------- 9) 弹窗：从"居中卡片"改成"终端会话" ---------- */
+#gate {
+  background: rgba(6, 10, 8, 0.82);
+  backdrop-filter: blur(6px) saturate(0.8);
+}
+.gate-card {
+  width: min(560px, calc(100vw - 40px));
+  border: 1px solid rgba(125, 211, 160, 0.2);
+  border-radius: var(--r-md);
+  background: var(--bg-card);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+}
+.gate-hd {
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--bg-elev);
+  border-bottom: 1px solid rgba(125, 211, 160, 0.12);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.12em;
+  color: var(--g-dim);
+}
+.gate-bd {
+  padding: var(--sp-5) var(--sp-5) var(--sp-5);
+  font-size: var(--fs-base);
+  line-height: 1.8;
+}
+.gate-msg { color: var(--g-dim); }
+.gate-msg b { color: var(--g-bright); font-weight: 500; }
+.gate-ft {
+  padding: 0 var(--sp-5) var(--sp-5);
+  gap: var(--sp-2);
+}
+.gate-btn {
+  font-size: var(--fs-sm);
+  padding: 10px 18px;
+  border-radius: var(--r-sm);
+  border: 1px solid rgba(125, 211, 160, 0.34);
+  background: rgba(125, 211, 160, 0.07);
+  color: var(--g-bright);
+}
+.gate-btn:hover { background: rgba(125, 211, 160, 0.12); border-color: rgba(125, 211, 160, 0.5); }
+.gate-btn.ghost {
+  background: transparent;
+  border-color: rgba(125, 211, 160, 0.16);
+  color: var(--g-dim);
+}
+.gate-btn.ghost:hover { border-color: rgba(125, 211, 160, 0.34); color: var(--g-bright); }
+.gate-hintline {
+  padding: 0 var(--sp-5) var(--sp-4);
+  font-size: var(--fs-xs);
+  color: rgba(125, 211, 160, 0.34);
+  line-height: 1.7;
+}
+.gate-field { margin: var(--sp-4) 0 0; }
+.gate-err { font-size: var(--fs-sm); color: var(--red); margin-top: var(--sp-2); }
+
+/* ---------- 10) 扫描线 / 扫掠：几乎不可见 ---------- */
+.scanlines {
+  background: repeating-linear-gradient(180deg, rgba(0,0,0,0) 0 3px, rgba(0,0,0,0.06) 3px 6px);
+  mix-blend-mode: normal;
+}
+.sweep { display: none; }
+
+/* ---------- 11) 弹窗标题里的小图标 ---------- */
+.ti {
+  display: inline-flex;
+  width: 13px; height: 13px;
+  vertical-align: -2px;
+  margin-right: 6px;
+  color: var(--g-dim);
+}
+.ti svg { width: 13px; height: 13px; stroke-width: 1.6; }
+
+/* ---------- 12) 日志 / 自检：行距松一点，字号小一点 ---------- */
+#log, .entries { font-size: var(--fs-sm); line-height: 1.75; }
+#log .line.big { font-size: var(--fs-base); text-shadow: none; }
+
+/* ---------- 13) 滚动条 ---------- */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-thumb { background: rgba(125, 211, 160, 0.16); border-radius: 0; }
+::-webkit-scrollbar-thumb:hover { background: rgba(125, 211, 160, 0.28); }
+
+/* ---------- 14) 小屏 ---------- */
+@media (max-width: 720px) {
+  .screen { border: none; border-radius: 0; }
+  .content { padding: 18px 16px 28px; }
+  .stations { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .station { padding: 12px 12px 10px; }
+  .st-name { font-size: 12px; }
+  .st-desc { font-size: 11px; }
+  .banner { font-size: 7px; }
+  .tagline { font-size: 13px; }
+  .gate-card { width: calc(100vw - 24px); }
+  .gate-bd { padding: 16px 16px 0; }
+  .gate-ft { padding: 0 16px 16px; flex-direction: column; }
+  .gate-btn { width: 100%; }
+}
+@media (max-width: 460px) {
+  .stations { grid-template-columns: 1fr; }
+}
+
+
+/* ============================================================
+   精修层 · 大厂排版细节
+   ------------------------------------------------------------
+   参考规律（Stripe / Linear / Vercel / Anthropic 的共性）：
+     · 大标题字距收紧 -0.02em ~ -0.03em（字越大越紧）
+     · 小字（10-12px）字距放开 +0.06em ~ +0.14em（全大写/标签）
+     · 正文行高 1.7，标题行高 1.1-1.2
+     · 层次靠"亮度差"而不是"颜色差"：同一色相，3-4 级明度
+     · 区块间距 40/56/72 三档，不用中间值
+     · 边框只用 1px，且透明度 ≤0.14
+   ============================================================ */
+
+/* ---------- 1) 字距：大字收紧，小字放开 ---------- */
+.banner { letter-spacing: -0.01em; }
+.tagline {
+  font-size: var(--fs-md);
+  letter-spacing: -0.005em;
+  line-height: 1.55;
+}
+.st-name { letter-spacing: -0.005em; }
+.st-desc { letter-spacing: 0.002em; }
+.topline { letter-spacing: 0.13em; }
+.meta { letter-spacing: 0.09em; }
+.st-state { letter-spacing: 0.11em; }
+.sec-hd, .block-hd { letter-spacing: 0.15em; }
+
+/* ---------- 2) 文字层次：同色相四级明度 ---------- */
+:root {
+  --t1: #d3ecdc;                    /* 主文字 */
+  --t2: rgba(125, 211, 160, 0.68);  /* 次要 */
+  --t3: rgba(125, 211, 160, 0.44);  /* 说明 */
+  --t4: rgba(125, 211, 160, 0.28);  /* 极弱 */
+}
+.tagline { color: var(--t2); }
+.tagline b { color: var(--t1); font-weight: 500; }
+.meta { color: var(--t4); }
+.st-name { color: var(--t1); }
+.st-desc { color: var(--t3); }
+.st-state { color: var(--t4); }
+.sec-hd, .block-hd { color: var(--t3); }
+
+/* ---------- 3) 卡片：hover 只提亮，不位移 ---------- */
+.station {
+  transition: border-color .18s ease, background .18s ease;
+  will-change: border-color;
+}
+.station:hover:not(:disabled) .st-name { color: #e8f5ee; }
+.station:hover:not(:disabled) .st-desc { color: rgba(125, 211, 160, 0.58); }
+
+/* ---------- 4) 主视觉区：给 banner 更多呼吸 ---------- */
+.banner { margin-top: clamp(32px, 4vw, 56px); }
+.tagline { margin-top: 20px; }
+.meta { margin-top: 18px; margin-bottom: clamp(40px, 5vw, 64px); }
+
+/* ---------- 5) 区块间距：三档 ---------- */
+.stations { margin-bottom: clamp(40px, 5vw, 64px); }
+.stage-card { margin-top: 0; }
+
+/* ---------- 6) 进度条 / 碎片：更细更克制 ---------- */
+.frag-bar, .fragments {
+  border-radius: var(--r-sm);
+  border-color: rgba(125, 211, 160, 0.1);
+}
+.frag-chip, .frag {
+  border-radius: 3px;
+  border-color: rgba(125, 211, 160, 0.14);
+  background: transparent;
+}
+
+/* ---------- 7) 档案列表：行高与分隔线 ---------- */
+.entry, .row {
+  border-bottom: 1px solid rgba(125, 211, 160, 0.07);
+  padding-top: 11px;
+  padding-bottom: 11px;
+}
+.entry:hover, .row:hover { background: rgba(125, 211, 160, 0.025); }
+
+/* ---------- 8) 页脚 ---------- */
+.foot, .site-foot {
+  margin-top: clamp(40px, 5vw, 64px);
+  padding-top: 20px;
+  border-top: 1px solid rgba(125, 211, 160, 0.08);
+  font-size: var(--fs-xs);
+  color: var(--t4);
+  line-height: 1.8;
+}
+
+/* ---------- 9) 焦点可见性（无障碍，大厂必备） ---------- */
+:focus-visible {
+  outline: 1px solid rgba(125, 211, 160, 0.6);
+  outline-offset: 2px;
+}
+
+/* ---------- 10) 选区 ---------- */
+::selection {
+  background: rgba(125, 211, 160, 0.22);
+  color: #eafff2;
+}
+
+/* ---------- 11) 弹窗细节：更像终端会话 ---------- */
+.gate-hd { letter-spacing: 0.1em; }
+.gate-msg { line-height: 1.85; }
+.gate-msg b { letter-spacing: -0.005em; }
+.gate-field input {
+  font-size: var(--fs-md);
+  padding: 11px 13px;
+  letter-spacing: 0.02em;
+}
+.gate-hintline {
+  border-top: 1px solid rgba(125, 211, 160, 0.07);
+  margin-top: 16px;
+  padding-top: 14px;
+}
+
+/* ---------- 12) 减少动效偏好 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+
+/* ---------- 13) 尺寸校准：图标与标题放大到舒适可读 ---------- */
+.st-ico {
+  width: 24px;
+  height: 24px;
+  margin-bottom: 14px;
+}
+.st-ico svg { width: 24px; height: 24px; stroke-width: 1.5; }
+
+.st-name {
+  font-size: 14.5px;
+  line-height: 1.35;
+  margin-bottom: 6px;
+}
+.st-desc {
+  font-size: 12.5px;
+  line-height: 1.6;
+  min-height: 2.6em;
+}
+.st-state {
+  font-size: 11px;
+  margin-top: 14px;
+  padding-top: 9px;
+}
+
+/* 卡片内边距再给一点 */
+.station {
+  padding: 18px 18px 14px;
+}
+
+/* 顶栏与 meta 字号 */
+.topline { font-size: 11.5px; }
+.meta { font-size: 11.5px; }
+
+/* 正文基准 */
+.content { font-size: 13.5px; }
+.tagline { font-size: 15px; }
+
+/* 区块标题 */
+.sec-hd, .block-hd { font-size: 11.5px; padding-bottom: 10px; }
+
+/* 档案条目 */
+.entry, .row { font-size: 13px; }
+
 </style>
 </head>
 <body>
@@ -1263,67 +1789,67 @@
       <!-- 调查台：十一个模块 -->
       <div class="stations" id="stations">
         <button class="station active" data-stage="photo" type="button">
-          <div class="st-ico">📁</div>
+          <div class="st-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="m3.5 16 5-5 4 4 3-3 5 5"/></svg></div>
           <div class="st-name">01 · 档案照片</div>
           <div class="st-desc">照片里有几处不对劲，用鼠标找出来</div>
           <div class="st-state" data-state>进行中</div>
         </button>
         <button class="station locked" data-stage="radio" type="button" disabled>
-          <div class="st-ico">📻</div>
+          <div class="st-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="11" rx="1.5"/><path d="m7 8 10-4"/><circle cx="8" cy="13.5" r="2.2"/><path d="M14 12h5M14 15h5"/></svg></div>
           <div class="st-name">02 · 收音机</div>
           <div class="st-desc">拖动旋钮扫频，找到那个信号</div>
           <div class="st-state" data-state>锁定</div>
         </button>
         <button class="station locked" data-stage="puzzle" type="button" disabled>
-          <div class="st-ico">🧩</div>
+          <div class="st-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5a2 2 0 0 1 4 0V5h2.5A1.5 1.5 0 0 1 18 6.5V9h1.5a2 2 0 0 1 0 4H18v2.5a1.5 1.5 0 0 1-1.5 1.5H14v1.5a2 2 0 0 1-4 0V17H7.5A1.5 1.5 0 0 1 6 15.5V13H4.5a2 2 0 0 1 0-4H6V6.5A1.5 1.5 0 0 1 7.5 5H10z"/></svg></div>
           <div class="st-name">03 · 碎片拼合</div>
           <div class="st-desc">把碎片拖到一起，拼出那句话</div>
           <div class="st-state" data-state>锁定</div>
         </button>
         <button class="station locked" data-stage="safe" type="button" disabled>
-          <div class="st-ico">🔐</div>
+          <div class="st-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1.5"/><circle cx="12" cy="12" r="4.2"/><path d="M12 7.8v-1M12 17.2v-1M16.2 12h1M6.8 12h1"/></svg></div>
           <div class="st-name">04 · 保险箱</div>
           <div class="st-desc">转盘 + 键盘，把口令敲进去</div>
           <div class="st-state" data-state>锁定</div>
         </button>
         <button class="station locked" data-stage="timeline" type="button" disabled>
-          <div class="st-ico">🎞️</div>
+          <div class="st-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="1.5"/><path d="M2.5 9.5h19M2.5 14.5h19M6.5 6v12M12 6v12M17.5 6v12"/></svg></div>
           <div class="st-name">05 · 视频时间轴</div>
           <div class="st-desc">按时间码把素材排回原来的顺序</div>
           <div class="st-state" data-state>锁定</div>
         </button>
         <button class="station locked" data-stage="review" type="button" disabled>
-          <div class="st-ico">🐞</div>
+          <div class="st-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5.5l-3 13"/></svg></div>
           <div class="st-name">06 · 代码审查</div>
           <div class="st-desc">挑出脚本里那三行有问题的代码</div>
           <div class="st-state" data-state>锁定</div>
         </button>
         <button class="station locked" data-stage="maze" type="button" disabled>
-          <div class="st-ico">🚪</div>
+          <div class="st-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="1.5"/><path d="M7 3v6h6V3M17 21v-6h-6M7 15v6M21 11h-6"/></svg></div>
           <div class="st-name">07 · 后室导航</div>
           <div class="st-desc">在 Level 0 限步数找到闪烁的墙壁</div>
           <div class="st-state" data-state>锁定</div>
         </button>
         <button class="station locked" data-stage="spectrum" type="button" disabled>
-          <div class="st-ico">📊</div>
+          <div class="st-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17h2l2-6 2 9 2-13 2 11 2-7 2 5 2-3h2"/></svg></div>
           <div class="st-name">08 · 频谱隐写</div>
           <div class="st-desc">推高增益，把噪声里的字看出来</div>
           <div class="st-state" data-state>锁定</div>
         </button>
         <button class="station locked" data-stage="terminal" type="button" disabled>
-          <div class="st-ico">⌨️</div>
+          <div class="st-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="1.5"/><path d="m7 10 2.5 2.5L7 15M12.5 15.5h4.5"/></svg></div>
           <div class="st-name">09 · 终端重构</div>
           <div class="st-desc">把命令按顺序接成一条管道</div>
           <div class="st-state" data-state>锁定</div>
         </button>
         <button class="station locked" data-stage="entities" type="button" disabled>
-          <div class="st-ico">👁️</div>
+          <div class="st-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="6"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3"/></svg></div>
           <div class="st-name">10 · 实体档案</div>
           <div class="st-desc">给每种实体配对正确的应对方式</div>
           <div class="st-state" data-state>锁定</div>
         </button>
         <button class="station locked" data-stage="final" type="button" disabled>
-          <div class="st-ico">📡</div>
+          <div class="st-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg></div>
           <div class="st-name">11 · 最终广播</div>
           <div class="st-desc">把十枚碎片排成最后那句结论</div>
           <div class="st-state" data-state>锁定</div>
@@ -1356,10 +1882,10 @@
 <div class="stage" id="stage-photo">
   <div class="stage-card">
     <div class="stage-hd">
-      <span>📁 档案照片 · PHOTO ANALYSIS</span>
+      <span><i class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="m3.5 16 5-5 4 4 3-3 5 5"/></svg></i> 档案照片 · PHOTO ANALYSIS</span>
       <span class="grow"></span>
       <span class="prog" id="photoProg">0 / 3</span>
-      <button class="stage-x" data-close type="button" aria-label="关闭">✕</button>
+      <button class="stage-x" data-close type="button" aria-label="关闭">×</button>
     </div>
     <div class="stage-bd">
       <p class="stage-note">
@@ -1371,8 +1897,8 @@
         <div class="ph-monitor"><div class="ph-screen">875.0</div></div>
         <div class="ph-stand"></div>
         <div class="ph-note">二周年<br />快乐</div>
-        <div class="ph-cans">🎧</div>
-        <div class="ph-mug">☕</div>
+        <div class="ph-cans"></div>
+        <div class="ph-mug"></div>
 
         <button class="hs" type="button" data-hs="monitor" style="left:30%;top:20%;width:26%;height:34%" aria-label="显示器"></button>
         <button class="hs" type="button" data-hs="note" style="left:64%;top:42%;width:17%;height:23%" aria-label="便签"></button>
@@ -1386,7 +1912,7 @@
       </div>
 
       <div class="stage-done" id="photoDone">
-        ✅ 三处全部找到。照片背面写着一行小字：<b>「信号在 875」</b>。<br />
+        三处全部找到。照片背面写着一行小字：<b>「信号在 875」</b>。<br />
         收音机模块已解锁。
       </div>
     </div>
@@ -1397,10 +1923,10 @@
 <div class="stage" id="stage-radio">
   <div class="stage-card">
     <div class="stage-hd">
-      <span>📻 老式收音机 · SIGNAL TUNING</span>
+      <span><i class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="11" rx="1.5"/><path d="m7 8 10-4"/><circle cx="8" cy="13.5" r="2.2"/><path d="M14 12h5M14 15h5"/></svg></i> 老式收音机 · SIGNAL TUNING</span>
       <span class="grow"></span>
       <span class="prog" id="radioProg">未锁定</span>
-      <button class="stage-x" data-close type="button" aria-label="关闭">✕</button>
+      <button class="stage-x" data-close type="button" aria-label="关闭">×</button>
     </div>
     <div class="stage-bd">
       <p class="stage-note">
@@ -1431,7 +1957,7 @@
       </div>
 
       <div class="stage-done" id="radioDone">
-        ✅ 信号锁定在 <b>875.0 MHz</b>。摩斯电码译出来是 <b>KUAILE</b>，也就是「<b>快乐</b>」。<br />
+        信号锁定在 <b>875.0 MHz</b>。摩斯电码译出来是 <b>KUAILE</b>，也就是「<b>快乐</b>」。<br />
         碎片拼合模块已解锁。
       </div>
     </div>
@@ -1442,10 +1968,10 @@
 <div class="stage" id="stage-puzzle">
   <div class="stage-card">
     <div class="stage-hd">
-      <span>🧩 碎片拼合 · FRAGMENT ASSEMBLY</span>
+      <span><i class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5a2 2 0 0 1 4 0V5h2.5A1.5 1.5 0 0 1 18 6.5V9h1.5a2 2 0 0 1 0 4H18v2.5a1.5 1.5 0 0 1-1.5 1.5H14v1.5a2 2 0 0 1-4 0V17H7.5A1.5 1.5 0 0 1 6 15.5V13H4.5a2 2 0 0 1 0-4H6V6.5A1.5 1.5 0 0 1 7.5 5H10z"/></svg></i> 碎片拼合 · FRAGMENT ASSEMBLY</span>
       <span class="grow"></span>
       <span class="prog" id="puzzleProg">0 / 5</span>
-      <button class="stage-x" data-close type="button" aria-label="关闭">✕</button>
+      <button class="stage-x" data-close type="button" aria-label="关闭">×</button>
     </div>
     <div class="stage-bd">
       <p class="stage-note">
@@ -1469,7 +1995,7 @@
       <div class="stage-out" id="pquizOut">翻档案卡，把四张参数都答对。</div>
 
       <div class="stage-done" id="puzzleDone">
-        ✅ 拼出来了：<b>二周年快乐</b>。<br />
+        拼出来了：<b>二周年快乐</b>。<br />
         现在只剩下把它变成能开锁的写法了。保险箱模块已解锁。
       </div>
     </div>
@@ -1480,10 +2006,10 @@
 <div class="stage" id="stage-safe">
   <div class="stage-card">
     <div class="stage-hd">
-      <span>🔐 保险箱 · VAULT</span>
+      <span><i class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1.5"/><circle cx="12" cy="12" r="4.2"/><path d="M12 7.8v-1M12 17.2v-1M16.2 12h1M6.8 12h1"/></svg></i> 保险箱 · VAULT</span>
       <span class="grow"></span>
       <span class="prog" id="safeProg">锁闭</span>
-      <button class="stage-x" data-close type="button" aria-label="关闭">✕</button>
+      <button class="stage-x" data-close type="button" aria-label="关闭">×</button>
     </div>
     <div class="stage-bd">
       <p class="stage-note">
@@ -1514,7 +2040,7 @@
       </div>
 
       <div class="stage-done" id="safeDone">
-        ✅ <b>咔哒</b> —— 箱门开了。里面放着一张纸条：<br />
+        <b>咔哒</b> —— 箱门开了。里面放着一张纸条：<br />
         「谢谢你陪这个档案库走过两年。门禁全部解除，去主站吧。」
       </div>
     </div>
@@ -1525,10 +2051,10 @@
 <div class="stage" id="stage-timeline">
   <div class="stage-card">
     <div class="stage-hd">
-      <span>🎞️ 视频时间轴 · TIMELINE</span>
+      <span><i class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="1.5"/><path d="M2.5 9.5h19M2.5 14.5h19M6.5 6v12M12 6v12M17.5 6v12"/></svg></i> 视频时间轴 · TIMELINE</span>
       <span class="grow"></span>
       <span class="prog" id="tlProg">0 / 6</span>
-      <button class="stage-x" data-close type="button" aria-label="关闭">✕</button>
+      <button class="stage-x" data-close type="button" aria-label="关闭">×</button>
     </div>
     <div class="stage-bd">
       <p class="stage-note">
@@ -1537,7 +2063,7 @@
       </p>
 
       <div class="tl-gate" id="tlGate">
-        <div class="tl-gate-t">📼 破译前先对一遍片尾的帧码</div>
+        <div class="tl-gate-t">破译前先对一遍片尾的帧码</div>
         <div class="tl-gate-line">片尾字幕条上抄下来的帧码：<b>ODc1</b>（base64）。它是下一关管道里要还原的信号 —— 先解出它对应的数字。<br /><span style="opacity:.65">提示：base64 四字符无 padding → 解出 3 字节；也可以想——第一关收音机锁定的是哪个频率？</span></div>
         <div class="txtline" id="tlLine">
           <span>›</span>
@@ -1562,7 +2088,7 @@
       <div class="stage-out" id="tlOut">先核对片尾帧码，母带才会解冻。</div>
 
       <div class="stage-done" id="tlDone">
-        ✅ 顺序对了：<b>A → C → B → D → F → E</b>。<br />
+        顺序对了：<b>A → C → B → D → F → E</b>。<br />
         F 那条是 <b>3240 帧 ÷ 24 = 135.0 秒 = 00:02:15:00</b>，正好卡在 D（00:02:14:07）之后一格 —— 那是旋钮停在 875 的特写。<br />
         碎片 <b>『来』</b> · 代码审查模块已解锁。
       </div>
@@ -1574,10 +2100,10 @@
 <div class="stage" id="stage-review">
   <div class="stage-card">
     <div class="stage-hd">
-      <span>🐞 代码审查 · CODE REVIEW</span>
+      <span><i class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5.5l-3 13"/></svg></i> 代码审查 · CODE REVIEW</span>
       <span class="grow"></span>
       <span class="prog" id="reviewProg">0 / 3</span>
-      <button class="stage-x" data-close type="button" aria-label="关闭">✕</button>
+      <button class="stage-x" data-close type="button" aria-label="关闭">×</button>
     </div>
     <div class="stage-bd">
       <p class="stage-note">
@@ -1595,7 +2121,7 @@
       <div class="stage-out" id="reviewOut">等待标记…</div>
 
       <div class="stage-done" id="reviewDone">
-        ✅ 三处都挑出来了。<br />
+        三处都挑出来了。<br />
         碎片 <b>『二』</b> · 后室导航模块已解锁。
       </div>
     </div>
@@ -1606,10 +2132,10 @@
 <div class="stage" id="stage-maze">
   <div class="stage-card">
     <div class="stage-hd">
-      <span>🚪 后室导航 · LEVEL 0 NAVIGATION</span>
+      <span><i class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="1.5"/><path d="M7 3v6h6V3M17 21v-6h-6M7 15v6M21 11h-6"/></svg></i> 后室导航 · LEVEL 0 NAVIGATION</span>
       <span class="grow"></span>
       <span class="prog" id="mazeProg">待命</span>
-      <button class="stage-x" data-close type="button" aria-label="关闭">✕</button>
+      <button class="stage-x" data-close type="button" aria-label="关闭">×</button>
     </div>
     <div class="stage-bd">
       <p class="stage-note">
@@ -1644,7 +2170,7 @@
       <div class="stage-out" id="mazeOut">等待移动…</div>
 
       <div class="stage-done" id="mazeDone">
-        ✅ 你发现了一面<b>闪烁的墙壁</b>，纵身投入 —— 这里是 Level 1。<br />
+        你发现了一面<b>闪烁的墙壁</b>，纵身投入 —— 这里是 Level 1。<br />
         碎片 <b>『周』</b> · 频谱隐写模块已解锁。
       </div>
     </div>
@@ -1655,10 +2181,10 @@
 <div class="stage" id="stage-spectrum">
   <div class="stage-card">
     <div class="stage-hd">
-      <span>📊 频谱隐写 · SPECTROGRAM</span>
+      <span><i class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17h2l2-6 2 9 2-13 2 11 2-7 2 5 2-3h2"/></svg></i> 频谱隐写 · SPECTROGRAM</span>
       <span class="grow"></span>
       <span class="prog" id="specProg">未显影</span>
-      <button class="stage-x" data-close type="button" aria-label="关闭">✕</button>
+      <button class="stage-x" data-close type="button" aria-label="关闭">×</button>
     </div>
     <div class="stage-bd">
       <p class="stage-note">
@@ -1692,7 +2218,7 @@
       <div class="stage-out" id="specOut">等待显影…</div>
 
       <div class="stage-done" id="specDone">
-        ✅ 隐写的字是 <b>ALMOND</b> —— 杏仁水。<br />
+        隐写的字是 <b>ALMOND</b> —— 杏仁水。<br />
         后室里少数能让人恢复理智的东西 —— 不过 Level 0 地毯里那些早被污染了：别喝，更别啃地毯。<br />
         碎片 <b>『年』</b> · 终端重构模块已解锁。
       </div>
@@ -1704,10 +2230,10 @@
 <div class="stage" id="stage-terminal">
   <div class="stage-card">
     <div class="stage-hd">
-      <span>⌨️ 终端重构 · PIPELINE</span>
+      <span><i class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="1.5"/><path d="m7 10 2.5 2.5L7 15M12.5 15.5h4.5"/></svg></i> 终端重构 · PIPELINE</span>
       <span class="grow"></span>
       <span class="prog" id="pipeProg">0 / 6</span>
-      <button class="stage-x" data-close type="button" aria-label="关闭">✕</button>
+      <button class="stage-x" data-close type="button" aria-label="关闭">×</button>
     </div>
     <div class="stage-bd">
       <p class="stage-note">
@@ -1730,7 +2256,7 @@
       <div class="stage-out" id="pipeOut">等待运行…</div>
 
       <div class="stage-done" id="pipeDone">
-        ✅ 管道通了，最后吐出 <b>875</b> —— 和收音机那个频率对上了。<br />
+        管道通了，最后吐出 <b>875</b> —— 和收音机那个频率对上了。<br />
         碎片 <b>『快』</b> · 实体档案模块已解锁。
       </div>
     </div>
@@ -1741,10 +2267,10 @@
 <div class="stage" id="stage-entities">
   <div class="stage-card">
     <div class="stage-hd">
-      <span>👁️ 实体档案 · ENTITY DOSSIER</span>
+      <span><i class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="6"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3"/></svg></i> 实体档案 · ENTITY DOSSIER</span>
       <span class="grow"></span>
       <span class="prog" id="entProg">0 / 5</span>
-      <button class="stage-x" data-close type="button" aria-label="关闭">✕</button>
+      <button class="stage-x" data-close type="button" aria-label="关闭">×</button>
     </div>
     <div class="stage-bd">
       <p class="stage-note">
@@ -1767,7 +2293,7 @@
       <div class="stage-out" id="entOut">等待配对…</div>
 
       <div class="stage-done" id="entDone">
-        ✅ 五对全中。这份档案以后能救你的命。<br />
+        五对全中。这份档案以后能救你的命。<br />
         碎片 <b>『乐』</b> · 最终广播模块已解锁 —— 十枚碎片齐了。
       </div>
     </div>
@@ -1778,10 +2304,10 @@
 <div class="stage" id="stage-final">
   <div class="stage-card">
     <div class="stage-hd">
-      <span>📡 最终广播 · FINAL BROADCAST</span>
+      <span><i class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg></i> 最终广播 · FINAL BROADCAST</span>
       <span class="grow"></span>
       <span class="prog" id="fnProg">0 / 10</span>
-      <button class="stage-x" data-close type="button" aria-label="关闭">✕</button>
+      <button class="stage-x" data-close type="button" aria-label="关闭">×</button>
     </div>
     <div class="stage-bd">
       <p class="stage-note">
@@ -1799,7 +2325,7 @@
       <div class="stage-out" id="fnOut">等待排列…</div>
 
       <div class="stage-done" id="fnDone">
-        ✅ <b>从后室归来，二周年快乐。</b><br />
+        <b>从后室归来，二周年快乐。</b><br />
         875.0 MHz 上，这句话被重复了三遍。<br />
         门禁全部解除 —— 上方档案条目现在可以直接点。
         <a class="p2-enter" href="./phase2.html">↳ 可你离开的时候，回廊里少了一个人 —— 走第二趟</a>
@@ -2276,9 +2802,9 @@ try {
      关卡 1：档案照片（点击探索）
      ============================================================ */
   var HS_INFO = {
-    monitor: { ico: "🖥️", title: "显示器上开着记事本", text: "上面只有一行没写完的字：<b>「二周年要到了」</b>" },
-    note: { ico: "🗒️", title: "便签被撕掉了一半", text: "剩下的一半写着：<b>「快乐是二字的最后一笔」</b>" },
-    cans: { ico: "🎧", title: "耳机旁边压着一张频率表", text: "有人用铅笔圈了 <span class=\"hi\">875</span>，旁边写着 radio。" }
+    monitor: { ico: "monitor", title: "显示器上开着记事本", text: "上面只有一行没写完的字：<b>「二周年要到了」</b>" },
+    note: { ico: "note", title: "便签被撕掉了一半", text: "剩下的一半写着：<b>「快乐是二字的最后一笔」</b>" },
+    cans: { ico: "", title: "耳机旁边压着一张频率表", text: "有人用铅笔圈了 <span class=\"hi\">875</span>，旁边写着 radio。" }
   };
 
   function renderPhoto() {
@@ -2607,7 +3133,7 @@ try {
     if (out && !assembled) {
       var total = S.pquiz.length + Object.keys(pzSel).length;
       if (S.plock > Date.now()) out.innerHTML = '<span class="er">胶片回卷中 —— 槽位封锁，先缓一缓。</span>';
-      else if (pzQuizDone()) out.innerHTML = '<span class="ok2">✓ 四张参数卡全部入档。碎片正在从噪点里显影…</span>';
+      else if (pzQuizDone()) out.innerHTML = '<span class="ok2">四张参数卡全部入档。碎片正在从噪点里显影…</span>';
       else if (total < 4) out.innerHTML = "已选中 <b>" + total + " / 4</b> 张卡 · 答错一张，槽位封锁 30 秒。";
       else out.innerHTML = "已选中 <b>" + total + " / 4</b> 张卡 · 点「破译碎片」提交。";
     }
@@ -2662,7 +3188,7 @@ try {
       S.plock = Date.now() + PZ_LOCK_MS;
       save();
       beep(200, 0.18, "square", 0.05);
-      if (out) out.innerHTML = '<span class="er">✗ ' + wrong.length + " 张卡不对 —— 胶片回卷，槽位封锁 30 秒。</span>";
+      if (out) out.innerHTML = '<span class="er">' + wrong.length + " 张卡不对 —— 胶片回卷，槽位封锁 30 秒。</span>";
       print("剪辑档案：有卡不对，槽位封锁 30 秒。", "warn");
       // 把答错的卡标红，选中的选项保留
       PZ_QUIZ.forEach(function (Q, i) {
@@ -3099,13 +3625,13 @@ try {
       $("#tlTray").style.display = "";
       $("#tlActs").style.display = "";
       $("#tlHint").style.display = "";
-      if (out) out.innerHTML = '<span class="ok2">✓ 帧码解出 875 —— 和第一关收音机锁定的频率对上了。母带解冻。</span>';
+      if (out) out.innerHTML = '<span class="ok2">帧码解出 875 —— 和第一关收音机锁定的频率对上了。母带解冻。</span>';
       print("片尾帧码 ODc1 → 875，母带解冻。", "ok");
       if (TL) TL.render();
       beep(880, 0.1); setTimeout(function () { beep(1180, 0.13); }, 120);
       el.value = "";
     } else {
-      if (out) out.innerHTML = '<span class="er">✗ 帧码对不上。提示：ODc1 是 base64 —— 解出来是多少？</span>';
+      if (out) out.innerHTML = '<span class="er">帧码对不上。提示：ODc1 是 base64 —— 解出来是多少？</span>';
       print("帧码核对失败。", "warn");
       beep(200, 0.14, "square", 0.04);
     }
@@ -3147,7 +3673,7 @@ try {
       onRender: function () {
         var out = $("#tlOut");
         if (out) {
-          if (S.timeline) out.innerHTML = '<span class="ok2">✓ 时间轴已排定：A C B D F E</span>';
+          if (S.timeline) out.innerHTML = '<span class="ok2">时间轴已排定：A C B D F E</span>';
           else if (TL.slots().filter(Boolean).length) out.textContent = "当前顺序：" + tlSeq();
         }
         var done = $("#tlDone");
@@ -3181,7 +3707,7 @@ try {
         print("时间轴：顺序不对。再对一遍时间码。", "warn");
         tlFogTrigger();
         var out = $("#tlOut");
-        if (out) out.innerHTML = '<span class="er">✗ 顺序不对 —— 按「时:分:秒:帧」从小到大重排一次。</span>';
+        if (out) out.innerHTML = '<span class="er">顺序不对 —— 按「时:分:秒:帧」从小到大重排一次。</span>';
         shake($("#tlSlots"));
       }
     });
@@ -3205,7 +3731,7 @@ try {
       var fogged = lock.filter(function (cid) { return slots.indexOf(cid) !== -1; });
       if (fogged.length) {
         var out = $("#tlOut");
-        if (out) out.innerHTML = '<span class="er">✗ 散佚的片段（' + fogged.join("、") + '）时间码被涂黑了 —— 先用换算和描述确认它们该在哪格。</span>';
+        if (out) out.innerHTML = '<span class="er">散佚的片段（' + fogged.join("、") + '）时间码被涂黑了 —— 先用换算和描述确认它们该在哪格。</span>';
         print("散佚片段还占着槽位 —— 先靠换算把位置想明白。", "warn");
         return;
       }
@@ -3304,7 +3830,7 @@ try {
       if (S.review && l.bug) {
         var why = document.createElement("div");
         why.className = "why";
-        why.textContent = "✎ " + l.fix + "　—　" + l.why;
+        why.textContent = "→ " + l.fix + "　—　" + l.why;
         row.appendChild(why);
       }
 
@@ -3344,13 +3870,13 @@ try {
       print("后室导航模块已解锁。", "warn");
       beep(880, 0.1);
       setTimeout(function () { beep(1180, 0.14); }, 130);
-      if (out) out.innerHTML = '<span class="ok2">✓ 三处全中。修复建议已标在对应行下面。</span>';
+      if (out) out.innerHTML = '<span class="ok2">三处全中。修复建议已标在对应行下面。</span>';
       setTimeout(function () { closeStage("review"); openStage("maze"); }, 1900);
     } else {
       beep(200, 0.16, "square", 0.045);
       print("代码审查：还不对（命中 " + hit + "/3）。", "warn");
       if (out) {
-        out.innerHTML = '<span class="er">✗ 标记了 ' + marked.length + " 行，其中 " + hit + " 行确实有问题。</span>\n" +
+        out.innerHTML = '<span class="er">标记了 ' + marked.length + " 行，其中 " + hit + " 行确实有问题。</span>\n" +
           (marked.length < want.length ? "还有漏掉的。" : "有多标的。") +
           "\n提示：盯住三件事 —— 循环边界、赋值与比较、以及 var 在循环里的作用域。";
       }
@@ -3593,7 +4119,7 @@ try {
       save();
       renderMaze();
       var out = $("#mazeOut");
-      if (out) out.innerHTML = '<span class="er">✗ 布局变化 —— 身后的路已经不是原来那条了。你被甩回坠入的地方。</span>';
+      if (out) out.innerHTML = '<span class="er">布局变化 —— 身后的路已经不是原来那条了。你被甩回坠入的地方。</span>';
       shake($("#maze"));
     }
   }
@@ -3610,7 +4136,7 @@ try {
     setTimeout(function () { beep(1180, 0.13); }, 120);
     setTimeout(function () { beep(1568, 0.2); }, 250);
     var out = $("#mazeOut");
-    if (out) out.innerHTML = '<span class="ok2">✓ 一面闪烁的墙壁。你纵身投入 —— 这里是 Level 1。</span>';
+    if (out) out.innerHTML = '<span class="ok2">一面闪烁的墙壁。你纵身投入 —— 这里是 Level 1。</span>';
     renderMaze();
     setTimeout(function () { closeStage("maze"); openStage("spectrum"); }, 1800);
   }
@@ -3742,12 +4268,12 @@ try {
       print("终端重构模块已解锁。", "warn");
       beep(880, 0.1);
       setTimeout(function () { beep(1180, 0.14); }, 130);
-      if (out) out.innerHTML = '<span class="ok2">✓ 解出来了：ALMOND</span>';
+      if (out) out.innerHTML = '<span class="ok2">解出来了：ALMOND</span>';
       setTimeout(function () { closeStage("spectrum"); openStage("terminal"); }, 1900);
     } else {
       beep(200, 0.16, "square", 0.045);
       print("频谱隐写：对不上（输入的是 " + raw + "）。", "warn");
-      if (out) out.innerHTML = '<span class="er">✗ 不是这个。把增益推到最右，再看一遍。</span>';
+      if (out) out.innerHTML = '<span class="er">不是这个。把增益推到最右，再看一遍。</span>';
       if (line) {
         line.classList.add("err");
         setTimeout(function () { line.classList.remove("err"); }, 1000);
@@ -4046,7 +4572,7 @@ try {
           beep(200, 0.16, "square", 0.045);
           print("配对错误：" + wrong.name + " 不该这样应对。", "warn");
           var out = $("#entOut");
-          if (out) out.innerHTML = '<span class="er">✗ ' + wrong.name + " 配错了。</span>";
+          if (out) out.innerHTML = '<span class="er">' + wrong.name + " 配错了。</span>";
           shake($("#pairs"));
           renderEntities();
         }
@@ -4072,7 +4598,7 @@ try {
     setTimeout(function () { beep(1180, 0.13); }, 120);
     setTimeout(function () { beep(1568, 0.2); }, 250);
     var out = $("#entOut");
-    if (out) out.innerHTML = '<span class="ok2">✓ 五对全中。</span>';
+    if (out) out.innerHTML = '<span class="ok2">五对全中。</span>';
     renderEntities();
     setTimeout(function () { closeStage("entities"); openStage("final"); }, 1800);
   }
@@ -4105,7 +4631,7 @@ try {
       onRender: function () {
         var out = $("#fnOut");
         if (out) {
-          if (S.final) out.innerHTML = '<span class="ok2">✓ 广播已发出：' + FINAL_ANSWER.join("") + "</span>";
+          if (S.final) out.innerHTML = '<span class="ok2">广播已发出：' + FINAL_ANSWER.join("") + "</span>";
           else {
             var cur = FN.slots().filter(Boolean).join("");
             if (cur) out.textContent = "当前读作：" + cur;
@@ -4134,7 +4660,7 @@ try {
         beep(200, 0.16, "square", 0.045);
         print("最终广播：这句话读不通。再想想顺序。", "warn");
         var out = $("#fnOut");
-        if (out) out.innerHTML = '<span class="er">✗ 读不通 —— 先说从哪回来，再说今天是什么日子。</span>';
+        if (out) out.innerHTML = '<span class="er">读不通 —— 先说从哪回来，再说今天是什么日子。</span>';
         shake($("#fnSlots"));
       }
     });
