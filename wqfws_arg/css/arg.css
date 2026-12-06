@@ -1570,3 +1570,202 @@ button, .mini-btn, .gate-screen .back-link { font-size: 12.5px; padding: 9px 15p
   .sweep, .scanlines { animation: none; }
   .screen { animation: none; }
 }
+/* ============================================================
+   配色降噪 · 从"霓虹赛博"回到"命令行终端"
+   ------------------------------------------------------------
+   原配色问题：
+     · #6dff9e 是纯荧光绿，饱和度过高 → 刺眼、像游戏 HUD
+     · 大量 text-shadow / box-shadow 发光 → AI 味、廉价感
+     · 渐变背景 + 扫描线 + 扫掠动画 → 三重叠加，太吵
+   改为：
+     · 主绿降到 #7dd3a0 一档（低饱和，像老式磷光屏）
+     · 去掉所有发光，改用 1px 实线 + 极淡底色分层
+     · 背景纯色，只留最淡的径向光
+   ============================================================ */
+
+:root {
+  /* 主色：降饱和，从荧光绿 → 磷光绿 */
+  --g: #7dd3a0;
+  --g-bright: #cfe9d8;
+  --g-dim: rgba(125, 211, 160, 0.62);
+  --g-faint: rgba(125, 211, 160, 0.14);
+  --bg: #0a0e0c;
+  --bg-elevated: #101613;
+  --bg-card: #0d1210;
+  --amber: #d9b370;
+  --red: #d97a7a;
+  --cyan: #7fb8cc;
+
+  /* 兼容层同步 */
+  --fg: var(--g-bright);
+  --fg-muted: rgba(125, 211, 160, 0.58);
+  --fg-dim: rgba(125, 211, 160, 0.38);
+  --accent: var(--g);
+  --accent-dim: rgba(125, 211, 160, 0.12);
+  --accent-bright: var(--g-bright);
+  --danger: var(--red);
+  --danger-dim: rgba(217, 122, 122, 0.12);
+  --success: var(--g);
+  --success-dim: rgba(125, 211, 160, 0.12);
+  --border: var(--g-faint);
+  --border-bright: rgba(125, 211, 160, 0.26);
+
+  /* 去掉所有发光 */
+  --glow: none;
+  --glow-danger: none;
+  --glow-success: none;
+}
+
+/* 背景：纯色，只留一道极淡顶光 */
+body {
+  background: var(--bg);
+}
+body::before {
+  background: radial-gradient(760px 420px at 50% -8%, rgba(125, 211, 160, 0.045), transparent 68%);
+}
+
+/* 屏幕边框：实线，不加外发光 */
+.screen {
+  background: var(--bg);
+  box-shadow: none;
+  border-color: rgba(125, 211, 160, 0.16);
+}
+
+/* 扫描线：大幅减弱，几乎看不见 */
+.scanlines {
+  background: repeating-linear-gradient(180deg, rgba(0,0,0,0) 0 3px, rgba(0,0,0,0.07) 3px 6px);
+  mix-blend-mode: normal;
+}
+/* 扫掠光：直接关掉 */
+.sweep { display: none; }
+
+/* 所有文字发光清零 */
+.banner, .tagline b, #log .line.big, .stage-hd, .gate-title {
+  text-shadow: none !important;
+}
+
+/* 卡片：实线细边 + 极淡底色，不发光 */
+.station,
+.stage-card,
+.stage-hd,
+.toast,
+.gate-screen .back-link,
+.vig-wrap,
+.drop-zone,
+.media-sec {
+  box-shadow: none !important;
+}
+.station {
+  background: var(--bg-card);
+  border: 1px solid rgba(125, 211, 160, 0.13);
+}
+.station:hover:not(:disabled) {
+  border-color: rgba(125, 211, 160, 0.34);
+  background: var(--bg-elevated);
+}
+.station.active {
+  border-color: rgba(125, 211, 160, 0.42);
+  background: rgba(125, 211, 160, 0.05);
+}
+.station.done .st-name { color: var(--g); }
+
+.stage-card {
+  background: var(--bg-card);
+  border: 1px solid rgba(125, 211, 160, 0.13);
+}
+.stage-hd {
+  background: var(--bg-elevated);
+  border-bottom: 1px solid rgba(125, 211, 160, 0.13);
+}
+
+/* 按钮：实线，不发光，hover 只变边色 */
+button, .mini-btn {
+  background: transparent;
+  border: 1px solid rgba(125, 211, 160, 0.24);
+  color: var(--g-dim);
+  transition: border-color .15s ease, color .15s ease, background .15s ease;
+}
+button:hover:not(:disabled), .mini-btn:hover {
+  border-color: rgba(125, 211, 160, 0.5);
+  color: var(--g-bright);
+  background: rgba(125, 211, 160, 0.05);
+}
+button:disabled {
+  border-color: rgba(125, 211, 160, 0.1);
+  color: rgba(125, 211, 160, 0.28);
+}
+
+/* 输入框：只留底线，更像终端 */
+input[type="text"], input[type="password"], input[type="search"], textarea {
+  background: rgba(0, 0, 0, 0.32);
+  border: 1px solid rgba(125, 211, 160, 0.16);
+  border-radius: 4px;
+  color: var(--g-bright);
+  transition: border-color .15s ease;
+}
+input[type="text"]:focus, input[type="password"]:focus,
+input[type="search"]:focus, textarea:focus {
+  outline: none;
+  border-color: rgba(125, 211, 160, 0.42);
+  box-shadow: none;
+}
+input::placeholder { color: rgba(125, 211, 160, 0.26); }
+
+/* toast：朴素小卡片 */
+.toast {
+  background: var(--bg-elevated);
+  border: 1px solid rgba(125, 211, 160, 0.24);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+}
+
+/* 状态圆点：不再发光 */
+.topline .status i {
+  box-shadow: none;
+  background: var(--g);
+}
+
+/* 徽章 / 标签：去圆角、去底色块 */
+.badge, .st-state, .prog {
+  background: transparent;
+  border: 1px solid rgba(125, 211, 160, 0.22);
+  border-radius: 3px;
+}
+
+/* 滚动条更细更暗 */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-thumb { background: rgba(125, 211, 160, 0.16); border-radius: 0; }
+::-webkit-scrollbar-thumb:hover { background: rgba(125, 211, 160, 0.28); }
+
+/* ============================================================
+   SVG 图标统一样式（替代 emoji）
+   ============================================================ */
+.ico {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.18em;
+  stroke: currentColor;
+  fill: none;
+  flex: none;
+}
+.st-ico .ico {
+  width: 22px;
+  height: 22px;
+  color: var(--g-dim);
+  stroke-width: 1.4;
+}
+.station.active .st-ico .ico { color: var(--g); }
+.station.locked .st-ico .ico { color: rgba(125, 211, 160, 0.3); }
+.station.done .st-ico .ico { color: var(--g); }
+.gate-icon .ico {
+  width: 26px;
+  height: 26px;
+  color: var(--g-dim);
+  stroke-width: 1.3;
+}
+.trace-head .ico { color: var(--amber); }
+.idx .ico { width: 13px; height: 13px; color: var(--g); }
+
+/* emoji 兜底：万一还有漏网的，压成单色 */
+.st-ico, .gate-icon, .trace-head { font-variant-emoji: text; }
+

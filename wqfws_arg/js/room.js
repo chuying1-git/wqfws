@@ -2,6 +2,7 @@
 //  WQFWS ARG - Stage: 直播间 (room.html)
 //  4 阶段视频流 + 隐藏帧 0 + 5 秒强制踢出（失败即剧情）
 // ============================================================
+import { icon } from './icons.js';
 import { loadState, set, setMany, getScheduledLiveTime } from '../state.js';
 import { route, navigate, initRouter } from '../router.js';
 import { $, showToast, initNav, gateScreen, mmss, sleep } from './ui.js';
@@ -43,7 +44,7 @@ function renderWaitingRoom() {
   const left = getScheduledLiveTime() - Date.now();
   el.container.innerHTML = `
     <div class="gate-screen" style="min-height:260px;">
-      <div class="gate-icon">📡</div>
+      <div class="gate-icon">${icon('signal')}</div>
       <h2 class="gate-title">直播尚未开始</h2>
       <p class="mono" style="font-size:22px;color:var(--accent);margin:12px 0;" id="wr-clock">${mmss(left)}</p>
       <p style="color:var(--fg-muted);font-size:13px;">导播正在调试信号。请稍候。</p>
@@ -321,7 +322,7 @@ async function failVerify(reason) {
   });
   el.container.innerHTML = `
     <div class="gate-screen" style="min-height:260px;">
-      <div class="gate-icon">⛔</div>
+      <div class="gate-icon">${icon('offline')}</div>
       <h2 class="gate-title">你已被移出直播间</h2>
       <p style="color:var(--fg-muted);font-size:13px;">${reason}</p>
       <div class="gate-hint" style="text-align:left;">
@@ -388,7 +389,7 @@ function succeed() {
   setMany({ roomSolved: true, liveKicked: false, mailCreated: true });
   el.container.innerHTML = `
     <div class="gate-screen" style="min-height:260px;">
-      <div class="gate-icon">✅</div>
+      <div class="gate-icon">${icon('check')}</div>
       <h2 class="gate-title">身份复核通过</h2>
       <p style="color:var(--fg-muted);font-size:13px;">签约记录员 Ellis 蒋（编号 7364-AL）身份确认。</p>
       <div class="gate-hint" style="text-align:left;">

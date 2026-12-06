@@ -8,6 +8,7 @@
 //    L3  蓝色通道 LSB（偏移来自 L4）  必须写脚本逐位读像素
 //    L5  frame-a / frame-b 差分      ImageMagick compare / PIL
 // ============================================================
+import { icon } from './icons.js';
 import { loadState, set, setMany } from '../state.js';
 import { $, esc, showToast, gateScreen, renderStations } from './ui.js';
 
@@ -125,7 +126,7 @@ function render() {
     <div class="oslots">
       ${LAYERS.map(l => `
         <div class="oslot cmd ${state[l.id] ? 'filled' : ''}">
-          <span class="ph">${state[l.id] ? '✔ ' + l.key + ' · ' + l.label + ' 已解出' : l.ph}</span>
+          <span class="ph">${state[l.id] ? icon('check') + ' ' + l.key + ' · ' + l.label + ' 已解出' : l.ph}</span>
         </div>`).join('')}
     </div>
 

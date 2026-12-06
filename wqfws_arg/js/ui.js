@@ -3,6 +3,8 @@
 //  toast / nav gating / small utils  (used by every page)
 // ============================================================
 
+import { icon } from './icons.js';
+
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
@@ -71,7 +73,7 @@ export function gateScreen(container, { title, lines = [], hint = '', back = 'in
   if (!container) return;
   container.innerHTML = `
     <div class="gate-screen">
-      <div class="gate-icon">🔒</div>
+      <div class="gate-icon">${icon('lock')}</div>
       <h2 class="gate-title">${esc(title)}</h2>
       <ul class="gate-lines">${lines.map(l => `<li>${l}</li>`).join('')}</ul>
       ${hint ? `<div class="gate-hint">${hint}</div>` : ''}
@@ -92,17 +94,17 @@ export async function typeInto(el, text, speed = 18) {
 // ---------- Original-style station navigation ----------
 // Mirrors the .stations / .station markup of the original WQFWS archive page.
 export const ARG_PAGES = [
-  { href: 'index.html',    ico: '📁', name: '00 · 档案首页', desc: '秘密档案入口',       need: () => true },
-  { href: 'live.html',     ico: '📅', name: '01 · 登记',     desc: '取得直播资格',       need: s => s.hiddenEntryUnlocked || s.liveReserved },
-  { href: 'room.html',     ico: '📡', name: '02 · 信号',     desc: '四段视频流 · 三步复核', need: s => s.liveReserved },
-  { href: 'mail.html',     ico: '✉️', name: '03 · 内部邮箱', desc: '双账号 · 归档邮件',   need: s => s.mailCreated },
-  { href: 'terminal.html', ico: '⌨️', name: '04 · 终端管道', desc: '八条命令 · 两条陷阱', need: s => s.pipelineUnlocked },
-  { href: 'cipher.html',   ico: '🔑', name: '05 · 密钥本',   desc: '维吉尼亚表 · 错行',   need: s => s.cipherBookUnlocked },
-  { href: 'smiler.html',   ico: '🙂', name: '06 · 笑魇档案', desc: '图里藏了三层',       need: s => s.pipelineSolved },
-  { href: 'archive.html',  ico: '🗄️', name: '07 · 机密档案', desc: '觉醒之后',           need: s => s.awakened },
+  { href: 'index.html',    ico: 'folder',   name: '00 · 档案首页', desc: '秘密档案入口',       need: () => true },
+  { href: 'live.html',     ico: 'calendar', name: '01 · 登记',     desc: '取得直播资格',       need: s => s.hiddenEntryUnlocked || s.liveReserved },
+  { href: 'room.html',     ico: 'signal',   name: '02 · 信号',     desc: '四段视频流 · 三步复核', need: s => s.liveReserved },
+  { href: 'mail.html',     ico: 'mail',     name: '03 · 内部邮箱', desc: '双账号 · 归档邮件',   need: s => s.mailCreated },
+  { href: 'terminal.html', ico: 'terminal', name: '04 · 终端管道', desc: '八条命令 · 两条陷阱', need: s => s.pipelineUnlocked },
+  { href: 'cipher.html',   ico: 'key',      name: '05 · 密钥本',   desc: '维吉尼亚表 · 错行',   need: s => s.cipherBookUnlocked },
+  { href: 'smiler.html',   ico: 'face',     name: '06 · 笑魇档案', desc: '图里藏了三层',       need: s => s.pipelineSolved },
+  { href: 'archive.html',  ico: 'archive',  name: '07 · 机密档案', desc: '觉醒之后',           need: s => s.awakened },
   // 工具台：不设门槛（哪天在图片尾巴/元数据/控制台里撞见一串字节，随时能来换算）
-  { href: 'toolbox.html',  ico: '🧰', name: '工具台',        desc: 'base64 · 十六进制 · 本地运算', need: () => true },
-  { href: 'level-a.html',  ico: '🚪', name: '08 · LEVEL A',  desc: '门禁 · 口令',        need: s => s.gatekeeperFound, hidden: true },
+  { href: 'toolbox.html',  ico: 'toolbox',  name: '工具台',        desc: 'base64 · 十六进制 · 本地运算', need: () => true },
+  { href: 'level-a.html',  ico: 'door',     name: '08 · LEVEL A',  desc: '门禁 · 口令',        need: s => s.gatekeeperFound, hidden: true },
 ];
 
 export function renderStations(container, state, current) {
@@ -116,7 +118,7 @@ export function renderStations(container, state, current) {
     const cls = ['station', locked ? 'locked' : '', here ? 'active' : '', done ? 'done' : ''].filter(Boolean).join(' ');
     const st = locked ? '未开放' : here ? '当前' : '可进入';
     return `<button class="${cls}" id="${p.href.replace('.html', '')}-nav-link" data-href="${p.href}" type="button"${locked ? ' disabled' : ''}>
-      <div class="st-ico">${p.ico}</div>
+      <div class="st-ico">${icon(p.ico)}</div>
       <div class="st-name">${p.name}</div>
       <div class="st-desc">${p.desc}</div>
       <div class="st-state">${st}</div>

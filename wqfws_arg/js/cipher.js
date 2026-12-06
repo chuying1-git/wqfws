@@ -197,7 +197,7 @@ function decode() {
 
   const solved = plain === PLAIN;
   out.className = solved ? 'inline-hint' : 'inline-hint error';
-  out.textContent = `明文：${plain}${solved ? '  ✔' : tableFixed ? '  ✘ 仍不对' : '  ✘ 结果不成词 —— 表可能还是错的'}`;
+  out.textContent = `明文：${plain}${solved ? '  [已解开]' : tableFixed ? '  [仍不对]' : '  [结果不成词] —— 表可能还是错的'}`;
 
   if (solved) {
     set('vigenere4th', true);

@@ -2,6 +2,7 @@
 //  WQFWS ARG - Stage: 终端管道 (terminal.html)
 //  8 条命令（6 真 + 2 陷阱），带顺序约束 + trace 反推
 // ============================================================
+import { icon } from './icons.js';
 import { loadState, set, setMany } from '../state.js';
 import { route, navigate, initRouter } from '../router.js';
 import { $, showToast, renderStations, gateScreen, esc } from './ui.js';
@@ -87,7 +88,7 @@ function renderTrace(attempts, errs) {
   const lines = errs.map((e, i) => `<div class="trace-line danger">[ERR ${i + 1}] ${esc(e)}</div>`);
   el.trap.style.display = 'block';
   el.trap.innerHTML = `
-    <div class="trace-head">⚠️ 管道执行中断 · trace #${attempts}</div>
+    <div class="trace-head">${icon('warn')} 管道执行中断 · trace #${attempts}</div>
     <div class="trace-body">
       <div class="trace-line">$ echo "$INPUT" | ${el.input.value.trim().split(/\s+/).join(' | ')}</div>
       ${lines.join('')}
@@ -137,14 +138,14 @@ function solve() {
   el.form.style.display = 'none';
   el.success.classList.add('visible');
   el.success.innerHTML = `
-    <strong>🎉 管道贯通</strong>
+    <strong>管道贯通</strong>
     <div style="margin-top:10px;font-size:13px;line-height:2;">
       三段原始输出（Base64，需要自己解）：
       <span class="code">ODc1</span> / <span class="code">QUxNT05E</span> / <span class="code">NzM2NC1BTA==</span><br>
       第 4 段（维吉尼亚加密，密钥 = 信标名）：<span class="code">HLZMH</span>
     </div>
     <div style="margin-top:12px;font-size:13px;">
-      ⚠ 密钥本那张表<b>有一行被改错过</b>。不先把错行找出来，第 4 段解出来会是一个不成词的垃圾串（六个字母，看着像词，其实不是）。
+      注意 密钥本那张表<b>有一行被改错过</b>。不先把错行找出来，第 4 段解出来会是一个不成词的垃圾串（六个字母，看着像词，其实不是）。
     </div>
     <div style="margin-top:12px;font-size:13px;">
       另外还需要 <b>Level A 权限</b>：回维基主页，连续点击站点标识 <b>7 次</b>。

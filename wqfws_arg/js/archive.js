@@ -2,6 +2,7 @@
 //  WQFWS ARG - Stage: 最高机密档案库 (archive.html)
 //  Level A 觉醒后进入；多条件解锁条目 + 关键词检索 + 真结局
 // ============================================================
+import { icon } from './icons.js';
 import { loadState, set, setMany } from '../state.js';
 import { route, navigate, initRouter } from '../router.js';
 import { $, showToast, renderStations, gateScreen, esc } from './ui.js';
@@ -231,7 +232,7 @@ function doSearch() {
     const e = ENTRIES.find(x => x.id === id);
     const ok = e.cond();
     return `<div class="row" style="${ok ? '' : 'opacity:0.5;'}">
-      <span class="idx">${ok ? '✓' : '·'}</span>
+      <span class="idx">${ok ? icon('check') : '·'}</span>
       <span>
         <span class="name">${esc(e.title)}</span>
         <div class="desc">${ok ? '已解锁' : '进度不足，无法展开'}</div>
